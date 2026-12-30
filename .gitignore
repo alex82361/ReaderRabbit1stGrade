@@ -4,3 +4,5 @@
 /app/build/
 /build/
 *.apk
+key.properties
+release-keystore.jks
