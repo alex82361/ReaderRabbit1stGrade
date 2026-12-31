@@ -7,11 +7,12 @@ class HubActivity : AppCompatActivity() {
   val store = PlcStore(this)
   findViewById<TextView>(R.id.status).text = "${store.name} - Grade ${store.grade} - Rewards ${store.rewards}"
   // Only ffprobe-verified converted media is playable. RSC rooms are UNPORTED (parity_report.md).
-  val items = listOf("Opening (openerf)","Opening (openers)","Adapt In","Adapt Out","Titles (rr1stttl)","Music: me","Music: animal","Music: waltz") +
+  val items = listOf("Decoded Audio Library (2,224 WAVs)","Opening (openerf)","Opening (openers)","Adapt In","Adapt Out","Titles (rr1stttl)","Music: me","Music: animal","Music: waltz") +
    listOf("Calendar","Clubhouse","Freeform","Music Composer","Rhythm","Scenes","Sign-In Speech") // unported
   findViewById<ListView>(R.id.list).adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items)
   findViewById<ListView>(R.id.list).setOnItemClickListener { _, _, pos, _ ->
-   val playable = mapOf(0 to "video_data1g_movies_opening_openerf",1 to "video_data1g_movies_opening_openers",2 to "video_data1g_movies_opening_adaptin",3 to "video_data1g_movies_opening_adaptout",4 to "video_sgrsc_rr1stttl",5 to "music_me",6 to "music_animal",7 to "music_waltz")
+   if (pos == 0) { startActivity(Intent(this, LibraryActivity::class.java)); return@setOnItemClickListener }
+   val playable = mapOf(1 to "video_data1g_movies_opening_openerf",2 to "video_data1g_movies_opening_openers",3 to "video_data1g_movies_opening_adaptin",4 to "video_data1g_movies_opening_adaptout",5 to "video_sgrsc_rr1stttl",6 to "music_me",7 to "music_animal",8 to "music_waltz")
    val raw = playable[pos]; if (raw != null) startActivity(Intent(this, VideoPlayerActivity::class.java).putExtra("raw", raw).putExtra("audio", raw.startsWith("music")))
    else Toast.makeText(this, R.string.unported, Toast.LENGTH_SHORT).show() } }
 }
