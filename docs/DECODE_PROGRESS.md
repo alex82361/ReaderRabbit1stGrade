@@ -86,10 +86,41 @@ marker into two sections:
 No `0x80` byte-compare exists in `rr1g.exe` outside an unrelated
 text parser (`0x440e5e`), and all 34 DLLs are installer/Acrobat/
 system libraries — the decoder is in `rr1g.exe` but uses a different
-idiom (likely a switch or table lookup). A dedicated RE pass with
-the `rea` toolset was attempted 2026-12-31 but the engine failed to
-start (`REA could not start`); `rea doctor` and an MCP client restart
-are needed before that route can continue.
+idiom (likely a switch or table lookup).
+
+### REA / Ghidra pass, 2026-12-31 (REA restart only; Hermes untouched)
+
+REA was restored without restarting Hermes: Ghidra 12.2 + JDK 25
+installed, headless import of `rr1g.exe` into
+`/home/alexs/ghidra-projects/rr1g.gpr`, and
+`REA_GHIDRA_PROJECT_PATH` pointed at the `.gpr` **file** (the
+directory form fails validation). Live `open_binary` and
+`search_instructions` probes confirm the provider works.
+
+Negative results — the `NC1` handler does **not** dispatch by
+literal magic or type immediate:
+
+- No `NC1\x1a` byte sequence (`4E 43 31 1A`) and no dword
+  `0x1a31434e` / `0x4e4331` constant anywhere in the binary.
+- No `cmp …, 0x4e` byte test except `FUN_0043b28c` (an `SNC\0`
+  check), no `cmp …, 0x1a`, no `cmp …, 0x31`, and no `0x7f01`
+  (32513) immediate.
+- The only byte `cmp …, 0x80` is the unrelated text parser
+  `FUN_00440c96` at `0x440e5e`; no `rol`/`ror 1` exists; the
+  `shr …, 1` hits are all in the `0x44xxx` subsystem.
+- The magic-sniffer cluster at `0x43acff` / `0x43ae3f` tests
+  `KWAV` (`FUN_0043b264`), `SCNM` (`FUN_0043b93c`), and `SNC`
+  (`FUN_0043b28c`) — none is `NC1`. `FUN_0043b62c` is a 1bpp
+  unpacker (`test al, 0x80` + `shl` loop), `FUN_0043bd1f` is a
+  length-prefixed record walker, `FUN_0043e1b2` a `0xff`-terminated
+  scan. None decodes `NC1`.
+
+So `NC1` is dispatched by payload sniffing or a data-driven table
+that does not materialise the magic/type as an immediate. Next
+avenue: walk the `FUN_0043c6dc` resource-fetch callers and the
+indirect (function-pointer) call sites around `0x43bxxx`, or
+single-step the loader under a debugger. 52 Grade 1 rooms remain
+unported until a decoder is lifted.
 
 ## What remains
 
