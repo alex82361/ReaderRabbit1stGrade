@@ -39,7 +39,7 @@ all fail on every sample. Same-size payloads (e.g. three 127-byte
 resources) share long identical prefixes and differ only in a few
 bit-packed fields, confirming bit-level (not byte-aligned) coding.
 
-## Where is the decoder?
+## Where is the decoder? (load-path trace, 2026-12-31)
 
 `rr1g.exe` (PE32, 832,734 bytes) and the other EXEs contain **no `NC1`
 magic check** (searched disassembly for byte-wise and immediate
@@ -48,6 +48,24 @@ dispatch at `0x43b26a`/`0x43b292`). The `NC1` decoder therefore keys
 off the NE resource *type* (32513/32514), not the magic — it must be
 found by tracing the resource-load path, not by signature search.
 `smackw32.dll` handles SNC movies, not `NC1`.
+
+Trace results:
+
+- `rr1g.exe` has exactly one `0x7f02` immediate: the resource-cache
+  initializer at `0x4455c0` loads types `0x7f00` (32512) and
+  `0x7f02` (32514) with id 0 via the import thunk at `0x44f25f`.
+  The cache (`0x466028`/`0x46602c`, 12 slots) is a generic loader,
+  not the `NC1` decoder.
+- Grade 2's `RR2GW32.EXE` (548 KB, same engine family) has a
+  signed-ID → type resolver at `0x455c1c`: `-4 → 0x7f03`,
+  `-3 → 0x7f01`, `-2 → 0x7f02`, else `0x7f00`; non-negative ids pass
+  through. This confirms both games share the 32512–32515 type
+  scheme, so a decoder found in either binary likely works for both.
+- Grade 2 was located on the 2 TB drive: `downloads/RR2GWINCD.iso`
+  and the extracted tree `iso_extract/rr2g/` (66 `.RSC` files,
+  including `DATA/BEZEL.RSC` 2.4 MB, which `ne16` parses cleanly).
+  Its resource types should be inventoried next with the same
+  `ne16` sweep used for Grade 1.
 
 ## What remains
 
