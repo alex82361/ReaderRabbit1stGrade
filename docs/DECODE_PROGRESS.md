@@ -1,0 +1,59 @@
+# Grade 1 `.RSC` decode progress
+
+Status: **partial decode — 5,812/5,812 resources classified; 2,224 WAVs
+fully decoded and validated; 1,281 `NC1` bitstreams still need the custom
+codec; all 52 rooms remain unported until `NC1` decodes.**
+
+Tool: `work/decode_rsc.py` (run from the workspace root) → `work/decoded/`
+with `decode_summary.json`. Input was the `ne16` raw extraction of all
+52 `.RSC` files (see `docs/NE_RESEARCH.md`).
+
+## Classification of all 5,812 resources
+
+| Kind | Count | Status |
+|---|---|---|
+| WAV (`RIFF/WAVE`) | 2,224 | ✅ Validated with Python `wave` (mono, 8-bit, mostly 22050 Hz; 5× 22000, 3× 11025, 1× 22255). Copied to `work/decoded/**/*.wav`. |
+| `NC1\x1a` bitstream | 1,281 | ⚠️ Header parsed (below); payload codec not yet decoded. |
+| Structured record (`01 00` / `02 00`) | 1,780 | ✅ Parsed as u16 kind + `(u16 index, u16 value)` table (values often arithmetic, e.g. 0x3038, 0x6070, 0x90a8). |
+| Text | 91 (+ ~30 more `CR`-only, e.g. month names `Jan\rFeb\r…`) | ✅ Extracted (e.g. "Hi, I'm Reader Rabbit."). |
+| Raw pixel buffer (`ff ff … bf bf …`) | 311 | ⚠️ Uncompressed image data, dimensions not yet confirmed. |
+| NAMETABLE | 52 | Resource name tables, one per `.RSC`. |
+
+## `NC1` container format (proven)
+
+16-byte header, little-endian:
+
+```
+0x00  magic   "NC1\x1a"  (4e 43 31 1a)
+0x04  u32     uncompressed size
+0x08  u32     compressed size (payload bytes)
+0x0c  u32     reserved, always 0
+0x10  ...     payload (compressed size bytes), then zero padding to a
+              16-byte boundary
+```
+
+Example: `ClubHouse/type32514_12000` — uncompressed 287,578,
+compressed 195,534 (ratio 0.68). The payload is a **packed bitstream**,
+not a standard format: `zlib`, raw deflate, gzip, `lzma`, and `bz2`
+all fail on every sample. Same-size payloads (e.g. three 127-byte
+resources) share long identical prefixes and differ only in a few
+bit-packed fields, confirming bit-level (not byte-aligned) coding.
+
+## Where is the decoder?
+
+`rr1g.exe` (PE32, 832,734 bytes) and the other EXEs contain **no `NC1`
+magic check** (searched disassembly for byte-wise and immediate
+compares; only `KWAV` and `SNC0` magic checks exist, in the audio
+dispatch at `0x43b26a`/`0x43b292`). The `NC1` decoder therefore keys
+off the NE resource *type* (32513/32514), not the magic — it must be
+found by tracing the resource-load path, not by signature search.
+`smackw32.dll` handles SNC movies, not `NC1`.
+
+## What remains
+
+1. Locate the `NC1` bitstream decoder in `rr1g.exe` via the
+   type-32513/32514 load path and lift its bit-reader / Huffman or
+   LZ table.
+2. Decode one `NC1` sprite end-to-end and confirm dimensions/palette.
+3. Only then port rooms (Calendar, Clubhouse, Freeform, Music
+   Composer, Rhythm, Scenes, sign-in, grade packs).
