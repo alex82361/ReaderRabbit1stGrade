@@ -67,6 +67,30 @@ Trace results:
   Its resource types should be inventoried next with the same
   `ne16` sweep used for Grade 1.
 
+## Payload sub-structure (2026-12-31, from smallest samples)
+
+The payload after the 16-byte `NC1` header begins with a 13-byte
+sub-header: `01 09 00 XX 00 YY 00 0f 00 01 00 80 01`, where `XX` is
+usually 1–11 and `YY` is 8 or 30. The body then splits at an `ff ff`
+marker into two sections:
+
+1. **Section 1** — records starting with `04` and containing `80 XX`
+   control bytes (e.g. `80 0e`, `80 09`, `80 34`), ending in
+   `… fe ff 80 XX XX 0d ff ff`.
+2. **Section 2** — begins `00 00 04 00 <u16> 00 <u16> 00 ff` then
+   pixel data: 8-bit values clustered tightly (0xa6–0xae greys,
+   0xca–0xcb lights) separated by `80 XX` control bytes and `ff`
+   markers. The values look like a decoded grayscale bitmap, so the
+   codec is probably delta/RLE over pixels, not Huffman.
+
+No `0x80` byte-compare exists in `rr1g.exe` outside an unrelated
+text parser (`0x440e5e`), and all 34 DLLs are installer/Acrobat/
+system libraries — the decoder is in `rr1g.exe` but uses a different
+idiom (likely a switch or table lookup). A dedicated RE pass with
+the `rea` toolset was attempted 2026-12-31 but the engine failed to
+start (`REA could not start`); `rea doctor` and an MCP client restart
+are needed before that route can continue.
+
 ## What remains
 
 1. Locate the `NC1` bitstream decoder in `rr1g.exe` via the
