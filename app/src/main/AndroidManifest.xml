@@ -6,6 +6,7 @@
   <activity android:name=".HubActivity" android:exported="false" android:screenOrientation="landscape"/>
   <activity android:name=".LibraryActivity" android:exported="false" android:screenOrientation="landscape"/>
   <activity android:name=".DataActivity" android:exported="false" android:screenOrientation="landscape"/>
+  <activity android:name=".NC1Activity" android:exported="false" android:screenOrientation="landscape"/>
   <activity android:name=".VideoPlayerActivity" android:exported="false" android:screenOrientation="landscape"/>
  </application>
 </manifest>

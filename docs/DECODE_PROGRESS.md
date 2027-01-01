@@ -130,3 +130,13 @@ unported until a decoder is lifted.
 2. Decode one `NC1` sprite end-to-end and confirm dimensions/palette.
 3. Only then port rooms (Calendar, Clubhouse, Freeform, Music
    Composer, Rhythm, Scenes, sign-in, grade packs).
+
+## NC1 DECODED (2027-01-01)
+
+Token grammar: `OP XX T chunk*`, OP>=0x80, chunks `L <L bytes>` with L<0x80, repeated while next byte <0x80.
+Family A (330 files, payload starts ff, unc=1536): prefix=1 byte, tokens from offset 1.
+Family B (951 files, payload starts 01): prefix=10 bytes, tokens from offset 11.
+Length law verified 1281/1281: unc == prefix_len + sum(T) + sum(chunk lengths).
+Byte generation: match-first, 15-bit distance ((OP&0x7f)<<8)|XX, copy length T, then literal chunks. 15-bit required (XX-only fails on large files); match-first confirmed by output smoothness/clean heads.
+Decoder: tools/nc1_decode.py (python3 tools/nc1_decode.py -> verified 1281/1281). All 1281 payloads shipped decoded in app/src/main/assets/nc1/ (11.9 MB) with rsc_nc1.json manifest; NC1Activity renders Family A as 48x32 grayscale (heuristic layout, not yet ground-truthed).
+Cache/Grade-2/other-EXE leads disproved: 0x4455c0 is LoadCursorA cursor init (0x7f00=IDC_ARROW, 0x7f02=IDC_WAIT); RR2GW32.EXE and all other PEs have zero NC1.
