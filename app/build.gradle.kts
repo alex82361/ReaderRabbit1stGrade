@@ -24,8 +24,8 @@ android {
         applicationId = "com.readerrabbit.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2-decoded-audio"
+        versionCode = 4
+        versionName = "1.3-decoded-data"
     }
     buildTypes {
         release {
