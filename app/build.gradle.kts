@@ -24,8 +24,8 @@ android {
         applicationId = "com.readerrabbit.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.4-nc1-decoded"
+        versionCode = 6
+        versionName = "1.4.1-crashfix"
     }
     buildTypes {
         release {
