@@ -44,6 +44,22 @@ class NC1Activity : AppCompatActivity() {
                 }
                 img.setImageBitmap(bmp)
                 detail.text = "${e.getString("file")}\nFamily A, unc=${bytes.size} (48x32 grayscale heuristic)\ncomp=${e.getInt("comp")}"
+            } else if (e.getString("family") == "B") {
+                // Structural parse: header [9, records, 8|30, 15, 1, 0, 0] + u32 offset table.
+                val h = (0 until 7).map { java.nio.ByteBuffer.wrap(bytes, 2 * it, 2).order(java.nio.ByteOrder.LITTLE_ENDIAN).short.toInt() and 0xFFFF }
+                val detailTxt = buildString {
+                    appendLine("${e.getString("file")}")
+                    appendLine("Family B, unc=${e.getInt("unc")} comp=${e.getInt("comp")}")
+                    appendLine("header: magic=${h[0]} records=${h[1]} variant=${h[2]} (depth=${h[3]}, ver=${h[4]})")
+                    if (h[1] >= 2) {
+                        val offs = (0 until h[1] - 1).map { java.nio.ByteBuffer.wrap(bytes, 14 + 4 * it, 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).int }
+                        appendLine("record offsets (${h[1] - 1}): ${offs.joinToString(", ")}")
+                        appendLine("record bodies split at table end; pixel semantics unresolved")
+                    } else {
+                        appendLine("single-record layout unresolved (body begins after 14-byte header)")
+                    }
+                }
+                detail.text = detailTxt
             } else {
                 img.setImageBitmap(null)
                 val hex = bytes.take(128).joinToString(" ") { "%02x".format(it) }
